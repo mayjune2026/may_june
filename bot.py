@@ -158,7 +158,7 @@ def save_user(user_id):
 
 # ================= STATES =================
 
-NAME, AGE, STATE, CITY, Q1, Q2, Q3, Q4, Q5, GENDER, IDEAL = range(11)
+NAME, AGE, PHOTO, PHONE, STATE, CITY, Q1, Q2, Q3, Q4, Q5, GENDER, IDEAL = range(13)
 
 # ================= HELPERS =================
 
@@ -240,17 +240,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # ================= FLOW =================
 
-async def name(update, context):
-
-    if is_restart(update.message.text):
-        return await restart(update, context)
-
-    context.user_data["name"] = update.message.text
-
-    await update.message.reply_text("Enter your age:")
-
-    return AGE
-
 async def age(update, context):
 
     if is_restart(update.message.text):
@@ -258,7 +247,54 @@ async def age(update, context):
 
     context.user_data["age"] = update.message.text
 
-    await update.message.reply_text("Enter your state:")
+    await update.message.reply_text(
+        "📸 Send your profile photo."
+    )
+
+    return PHOTO
+# ================= PHOTO =================
+
+async def photo(update, context):
+
+    if not update.message.photo:
+
+        await update.message.reply_text(
+            "❌ Please send a photo."
+        )
+
+        return PHOTO
+
+    context.user_data["photo"] = update.message.photo[-1].file_id
+
+    await update.message.reply_text(
+        "📱 Enter your phone number."
+    )
+
+    return PHONE
+
+
+# ================= PHONE =================
+
+async def phone(update, context):
+
+    if is_restart(update.message.text):
+        return await restart(update, context)
+
+    number = update.message.text.strip()
+
+    if not re.fullmatch(r"\+?\d{10,15}", number):
+
+        await update.message.reply_text(
+            "❌ Enter a valid phone number."
+        )
+
+        return PHONE
+
+    context.user_data["phone"] = number
+
+    await update.message.reply_text(
+        "Enter your state:"
+    )
 
     return STATE
 
@@ -696,6 +732,15 @@ def main():
 
             AGE: [
                 MessageHandler(filters.TEXT, age)
+            ],
+            
+            PHOTO: [
+                MessageHandler(filters.PHOTO, photo),
+                MessageHandler(~filters.PHOTO & ~filters.COMMAND, photo)
+            ],
+
+            PHONE: [
+                MessageHandler(filters.TEXT, phone)
             ],
 
             STATE: [
